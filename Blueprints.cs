@@ -131,7 +131,7 @@ namespace BangunInstan
             var plan = new Plan();
             var builder = new Builder(1);
 
-            builder.LayoutFilledBox(-5, -10, 15, 25, CLEAR);
+            builder.LayoutFilledBox(-2, -10, 9, 25, CLEAR);  // selebar bangunan saja, tanah di kiri-kanan tidak digali
 
             builder.LayoutVLine(-2, 0, 13, TILE, 38);
             builder.LayoutVLine(6, 0, 13, TILE, 38);
@@ -227,7 +227,8 @@ namespace BangunInstan
                     bool isTorchRow = y % 10 == 0;
                     bool isFoundationRow = (y - 1) % 10 == 0;
 
-                    if (!(isTorchRow || isFoundationRow) || !isSideArea)
+                    // Tanah di luar dinding lorong dibiarkan utuh supaya tidak ada ruang kosong
+                    if (!isSideArea)
                     {
                         plan.KillTile(curX, y);
                         plan.PlaceWall(curX, y, 1);
