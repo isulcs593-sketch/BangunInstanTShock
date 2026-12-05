@@ -29,6 +29,11 @@ namespace BangunInstan
         Config config;
         BuildJob job;
 
+        // Label per item pemicu (ID item -> nama baru), dan item terakhir yang dipegang tiap pemain
+        readonly Dictionary<int, string> labels = new();
+        readonly Dictionary<int, (int Item, int Tick)> held = new();
+        int tick;
+
         public Plugin(Main game) : base(game)
         {
             Order = 1;  // dijalankan setelah pemeriksaan bawaan TShock
@@ -39,12 +44,12 @@ namespace BangunInstan
             config = Config.Load();
 
             // World Globe (item 4766, proyektil 869) -> arena terbuka
-            triggers[869] = new(4766, "Arena Terbuka", "bangun.arena",
+            triggers[869] = new(4766, "Open Magic Arena", "bangun.arena",
                 (x, ground, dir) => (x, ground),
                 Blueprints.OpenArena);
 
             // Moon Globe (item 5285, proyektil 996) -> hellevator, pintunya setinggi tanah
-            triggers[996] = new(5285, "Hellevator", "bangun.hellevator",
+            triggers[996] = new(5285, "Magic Hellevator", "bangun.hellevator",
                 (x, ground, dir) => (x - 2, ground - 8),
                 Blueprints.Hellevator);
 
@@ -57,6 +62,8 @@ namespace BangunInstan
             triggers[936] = new(4986, "Magic Closed Arena", "bangun.arenatertutup",
                 (x, ground, dir) => (x, ground),
                 Blueprints.ClosedArena);
+
+            foreach (var t in triggers.Values) labels[t.ItemId] = t.Name;
 
             GetDataHandlers.NewProjectile += OnNewProjectile;
             ServerApi.Hooks.GameUpdate.Register(this, OnUpdate);
@@ -134,10 +141,37 @@ namespace BangunInstan
             return null;
         }
 
+        // Nama item tidak bisa diubah di inventori, jadi tampilkan teks melayang di atas pemain
+        // saat item pemicu dipegang (sekali saat berganti item, lalu diulang tiap 4 detik)
+        void ShowLabels()
+        {
+            foreach (TSPlayer player in TShock.Players)
+            {
+                if (player == null || !player.Active) continue;
+
+                int item = player.SelectedItem?.type ?? 0;
+                if (!labels.TryGetValue(item, out string label))
+                {
+                    held.Remove(player.Index);
+                    continue;
+                }
+
+                if (held.TryGetValue(player.Index, out var last) && last.Item == item && tick - last.Tick < 240) continue;
+                held[player.Index] = (item, tick);
+
+                // Teks melayang berwarna emas (warna dikirim sebagai angka ABGR), muncul di atas kepala pemain
+                var pos = player.TPlayer.position;
+                player.SendData(PacketTypes.CreateCombatTextExtended, label,
+                    unchecked((int)0xFF00D7FF), pos.X, pos.Y - 16);
+            }
+        }
+
         void OnUpdate(EventArgs args)
         {
             if (job != null && job.Step(Math.Max(1, config.OpsPerTick)))
                 job = null;
+
+            if (++tick % 20 == 0) ShowLabels();
         }
     }
 }
