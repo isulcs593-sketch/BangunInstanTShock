@@ -53,9 +53,9 @@ namespace BangunInstan
                 (x, ground, dir) => (x - 2, ground - 8),
                 Blueprints.Hellevator);
 
-            // Tree Globe (item 4765, proyektil 868) -> Magic Box di depan pemain
+            // Tree Globe (item 4765, proyektil 868) -> Magic Box di atas kepala pemain
             triggers[868] = new(4765, "Magic Box", "bangun.rumah",
-                (x, ground, dir) => (dir == 1 ? x + 2 : x - 7, ground),
+                (x, ground, dir) => (x - 2, ground - 5),  // tepat di atas kepala, tengahnya sejajar pemain
                 Blueprints.MagicBox);
 
             // Sparkle Slime Balloon (item 4986, proyektil 936) -> Magic Closed Arena
